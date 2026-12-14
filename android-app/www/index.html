@@ -141,13 +141,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #save:hover{background:#82182c}
 #save:disabled{opacity:.55;cursor:wait}
 #mode{margin:0;font-size:15px}
-.form label,.form p{position:relative;z-index:1}
+.form label,.form p,.grp{position:relative;z-index:1}
+.grp{display:grid;gap:6px}
+.gl{font-size:16px;font-weight:500;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-width:1px;font-weight:600}
+.chips button.on{background:var(--wine);border-color:var(--wine);color:#fbf1de}
+#bks input{width:5.2em;min-height:44px;border-radius:999px;text-align:center;padding:0 8px}
+#qk button{background:light-dark(rgba(124,21,39,.08),rgba(217,86,107,.14));border-color:var(--acc);color:var(--ink);font-family:"Playfair Display",Georgia,serif}
+#qk button small{font-family:"EB Garamond",Georgia,serif;font-weight:500;color:var(--mute);margin-left:6px}
 </style>
+  <div class="wide grp" id="quick" hidden><span class="gl">Ca quen thuộc · bấm một lần là lưu</span><div class="chips" id="qk"></div></div>
   <label class="wide">Ngày làm<input type="date" id="date"></label>
   <label>Vào ca<input type="time" id="start" value="08:00"></label>
   <label>Ra ca<input type="time" id="end" value="17:00"></label>
-  <label>Nghỉ (phút)<input type="number" id="brk" value="60" min="0" step="5" inputmode="numeric"></label>
-  <label>Ghi chú<input type="text" id="note" maxlength="120" placeholder="Tăng ca, ca đêm…"></label>
+  <div class="wide grp"><span class="gl">Nghỉ giữa ca (phút)</span><div class="chips" id="bks"><button type="button" data-b="0">Không</button><button type="button" data-b="15">15</button><button type="button" data-b="30">30</button><button type="button" data-b="45">45</button><button type="button" data-b="60">60</button><button type="button" data-b="90">90</button><input type="number" id="brk" value="60" min="0" step="5" inputmode="numeric" aria-label="Số phút nghỉ khác"></div></div>
+  <label class="wide">Ghi chú<input type="text" id="note" maxlength="120" placeholder="Tăng ca, ca đêm…"></label>
   <div class="acts wide"><button id="save" type="submit" disabled>Đang kết nối…</button><button id="cancel" type="button" hidden>Huỷ sửa</button></div>
   <p id="mode" class="mute wide"></p>
 </form>
@@ -270,6 +279,8 @@ function toast(t,undo){
 }
 
 function drawForm(){
+  const bv=String(Math.max(0,+F.brk.value)||0);
+  document.querySelectorAll('#bks [data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===bv));
   const m=dur(F.start.value,F.end.value,F.brk.value);
   const a=toMin(F.start.value),z=toMin(F.end.value);
   const night=a!=null&&z!=null&&z<=a;
@@ -288,7 +299,17 @@ function drawForm(){
 
 const monthList=()=>{const ym=sel.slice(0,7);return shifts.filter(x=>x.date.slice(0,7)===ym).sort((a,b)=>a.date===b.date?(a.start>b.start?1:-1):(a.date>b.date?1:-1))};
 
+let pre=false;
+function favs(){
+  const c={};
+  shifts.forEach(x=>{const k=x.start+'|'+x.end+'|'+(+x.brk||0);c[k]=c[k]||{n:0,at:0,start:x.start,end:x.end,brk:+x.brk||0};c[k].n++;c[k].at=Math.max(c[k].at,+x.at||0)});
+  return Object.values(c).sort((a,b)=>b.n-a.n||b.at-a.at).slice(0,3);
+}
 function render(){
+  if(!pre&&shifts.length&&!editId){const l=shifts.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a);F.start.value=l.start;F.end.value=l.end;F.brk.value=+l.brk||0;pre=true;drawForm()}
+  const fv=favs();
+  $('quick').hidden=!fv.length;
+  $('qk').innerHTML=fv.map((f,i)=>'<button type="button" data-q="'+i+'">'+esc(f.start)+'–'+esc(f.end)+'<small>'+(f.brk?'nghỉ '+esc(f.brk)+'′':'không nghỉ')+'</small></button>').join('');
   const d=parse(sel),w0=mon(sel),w6=add(w0,6),today=ymd(new Date());
   const inDay=shifts.filter(x=>x.date===sel);
   const inWk=shifts.filter(x=>x.date>=w0&&x.date<=w6);
@@ -362,6 +383,16 @@ $('f').onsubmit=async e=>{
   ready();
 };
 
+$('bks').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;F.brk.value=b.dataset.b;drawForm()};
+$('qk').onclick=async e=>{
+  const b=e.target.closest('[data-q]');if(!b||!mode)return;
+  const f=favs()[+b.dataset.q];if(!f)return;
+  const o={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:sel,start:f.start,end:f.end,brk:f.brk,note:'',at:Date.now()};
+  b.disabled=true;
+  try{await store(o);F.start.value=f.start;F.end.value=f.end;F.brk.value=f.brk;drawForm();render();toast('Đã lưu ca '+hm(mins(o))+' · '+dm(o.date),()=>remove(o.id).catch(()=>toast('Không hoàn tác được.')))}
+  catch(err){toast('Chưa lưu được, thử lại nhé.')}
+  b.disabled=false;
+};
 $('list').onclick=async e=>{
   const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-x]');
   if(ed){const x=shifts.find(s=>s.id===ed.dataset.e);if(x)startEdit(x);return}
@@ -415,7 +446,7 @@ auth.onAuthStateChanged(async u=>{
   $('who').textContent=u?'Tài khoản: '+(u.displayName||u.email):'Chưa đăng nhập';
   $('login').hidden=!!u;$('logout').hidden=!u;
   if(unsub){unsub();unsub=null}
-  mode=null;editId=null;$('cancel').hidden=true;shifts=[];rate=0;
+  mode=null;editId=null;pre=false;$('cancel').hidden=true;shifts=[];rate=0;
   if(!u){useLocal('Đang lưu tạm trên trình duyệt của máy này. Đăng nhập Google để lưu vào tài khoản và dùng trên nhiều máy.');return}
   mode='db';col=fdb.collection('users').doc(u.uid).collection('data');ready();render();status('Đang tải dữ liệu…');
   try{
