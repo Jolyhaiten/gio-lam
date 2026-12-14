@@ -68,19 +68,74 @@ ui.file.addEventListener('change', async () => {
   const f = ui.file.files && ui.file.files[0];
   ui.file.value = '';
   if (!f) return;
+  setPickStatus('Đang mở ảnh...');
   try {
-    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const { canvas, w, h } = await loadImage(f);
     resetResult();
-    state.source = bmp;
-    ui.imgBefore.src = await toUrl(await bitmapToBlob(bmp));
+    state.source = canvas;
+    state.orig = { w, h };
+    ui.imgBefore.src = await toUrl(await canvasToBlob(canvas, 'image/jpeg', 0.92));
+    setPickStatus('');
     ui.pick.hidden = true;
     ui.work.hidden = false;
     updateInfo();
   } catch (e) {
     console.error(e);
-    alert('Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.');
+    const heic = /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name || '');
+    setPickStatus(heic
+      ? 'Ảnh định dạng HEIC chưa được hỗ trợ. Hãy chọn ảnh JPG/PNG, hoặc trong Cài đặt camera chọn lưu ảnh dạng JPG.'
+      : `Không mở được ảnh này (${f.type || 'không rõ định dạng'}, ${Math.round(f.size / 1024)} KB). Hãy thử ảnh khác.`, true);
   }
 });
+
+/** Ảnh đầu vào không bao giờ cần lớn hơn cạnh này (2x → 4096 px là tối đa). */
+const MAX_SRC_SIDE = MAX_OUT_SIDE / 2;
+
+/**
+ * Đọc ảnh và thu nhỏ ngay về tối đa MAX_SRC_SIDE, để ảnh chụp rất lớn
+ * (12–200 MP) không làm tràn bộ nhớ điện thoại. Giữ đúng chiều xoay (EXIF).
+ */
+async function loadImage(f) {
+  let src, w, h;
+  try {
+    // Cách 1: thẻ <img> — trình duyệt tự giải mã tiết kiệm bộ nhớ và xoay đúng chiều
+    src = await decodeWithImg(f);
+    w = src.naturalWidth; h = src.naturalHeight;
+  } catch (e1) {
+    console.warn('Không đọc được bằng <img>, thử createImageBitmap', e1);
+    src = await createImageBitmap(f);
+    w = src.width; h = src.height;
+  }
+  if (!w || !h) throw new Error('Ảnh rỗng');
+  const k = Math.min(1, MAX_SRC_SIDE / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w * k));
+  canvas.height = Math.max(1, Math.round(h * k));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  if (src.close) src.close();
+  if (src.src) URL.revokeObjectURL(src.src);
+  return { canvas, w, h };
+}
+
+function decodeWithImg(f) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(f);
+    const t = setTimeout(() => { URL.revokeObjectURL(url); reject(new Error('Hết thời gian đọc ảnh')); }, 20000);
+    img.onload = () => { clearTimeout(t); resolve(img); };
+    img.onerror = () => { clearTimeout(t); URL.revokeObjectURL(url); reject(new Error('Trình duyệt không đọc được ảnh')); };
+    img.src = url;
+  });
+}
+
+function setPickStatus(t, isError = false) {
+  if (!ui.work.hidden) return setStatus(t, isError); // đang chọn "Ảnh khác"
+  const el = $('pickStatus');
+  el.textContent = t;
+  el.classList.toggle('error', isError);
+}
 
 for (const r of document.querySelectorAll('input[name=scale]')) r.addEventListener('change', updateInfo);
 
@@ -90,7 +145,7 @@ function getScale() {
 
 /** Kích thước ảnh đầu vào sau khi thu nhỏ (nếu cần) để kết quả không vượt quá giới hạn. */
 function plan() {
-  const { width: w, height: h } = state.source;
+  const { w, h } = state.orig;
   const s = getScale();
   const f = Math.min(1, MAX_OUT_SIDE / (Math.max(w, h) * s));
   const iw = Math.max(1, Math.round(w * f));
@@ -341,15 +396,6 @@ async function toUrl(blob) {
   state.urls.push(u);
   if (state.urls.length > 6) URL.revokeObjectURL(state.urls.shift());
   return u;
-}
-
-async function bitmapToBlob(bmp) {
-  const c = document.createElement('canvas');
-  c.width = bmp.width; c.height = bmp.height;
-  c.getContext('2d').drawImage(bmp, 0, 0);
-  const b = await canvasToBlob(c, 'image/jpeg', 0.92);
-  c.width = c.height = 0;
-  return b;
 }
 
 function canvasToBlob(c, type, q) {
