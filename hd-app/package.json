@@ -1,0 +1,23 @@
+{
+  "name": "hd-app",
+  "version": "1.0.0",
+  "description": "App lam net anh len HD bang AI (Real-ESRGAN) chay tren may",
+  "scripts": {
+    "vendor": "node scripts/copy-vendor.js",
+    "sync": "npm run vendor && cap sync",
+    "serve": "npm run vendor && npx -y http-server www -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  },
+  "dependencies": {
+    "@capacitor-community/media": "^9.1.0",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.3",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "private": true
+}

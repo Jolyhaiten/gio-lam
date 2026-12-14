@@ -1,0 +1,45 @@
+/* Giao diện tạm thời, sẽ thiết kế lại sau */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #111; color: #eee;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header { padding: 14px 16px; border-bottom: 1px solid #222; }
+h1 { font-size: 18px; margin: 0; }
+main { padding: 16px; max-width: 720px; margin: 0 auto; }
+#pick { text-align: center; padding: 60px 0; }
+.hint, .info, .status { color: #999; font-size: 14px; }
+.status.error { color: #ff6b6b; }
+
+.btn {
+  display: inline-block; border: 1px solid #444; background: #222; color: #eee;
+  padding: 10px 18px; border-radius: 10px; font-size: 16px; cursor: pointer;
+}
+.btn.primary { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+.btn.big { padding: 16px 36px; font-size: 18px; }
+.btn:disabled { opacity: .5; }
+
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.buttons { justify-content: center; }
+
+.viewer {
+  position: relative; width: 100%; background: #000; border-radius: 12px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.viewer img { display: block; width: 100%; height: auto; pointer-events: none; }
+.after-wrap { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+.after-wrap img { width: 100%; height: 100%; }
+.divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; transform: translateX(-1px); }
+.tag {
+  position: absolute; top: 8px; background: rgba(0,0,0,.6); color: #fff;
+  font-size: 12px; padding: 3px 8px; border-radius: 6px;
+}
+.tag.left { left: 8px; } .tag.right { right: 8px; }
+#slider { width: 100%; margin-top: 8px; }
+
+.progress { display: flex; align-items: center; gap: 10px; }
+.progress .bar { flex: 1; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+.progress .bar div { height: 100%; width: 0; background: #3b82f6; transition: width .2s; }
