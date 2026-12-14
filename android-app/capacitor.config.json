@@ -1,0 +1,7 @@
+{
+  "appId": "com.jolyhaiten.giolam",
+  "appName": "Giờ làm",
+  "webDir": "www",
+  "android": {"backgroundColor": "#e6d7bd"},
+  "plugins": {"FirebaseAuthentication": {"skipNativeAuth": true, "providers": ["google.com"]}}
+}

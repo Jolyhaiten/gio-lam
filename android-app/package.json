@@ -1,0 +1,1 @@
+{"name":"gio-lam-app","version":"1.0.0","private":true,"dependencies":{"@capacitor-firebase/authentication":"^7.5.0","@capacitor/android":"^7.6.11","@capacitor/core":"^7.6.11"},"devDependencies":{"@capacitor/cli":"^7.6.11"}}

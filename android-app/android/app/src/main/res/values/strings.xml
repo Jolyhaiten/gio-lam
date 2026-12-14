@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Giờ làm</string>
+    <string name="title_activity_main">Giờ làm</string>
+    <string name="package_name">com.jolyhaiten.giolam</string>
+    <string name="custom_url_scheme">com.jolyhaiten.giolam</string>
+</resources>
