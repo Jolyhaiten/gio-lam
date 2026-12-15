@@ -126,7 +126,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       <circle cx="120" cy="120" r="61" fill="none" stroke="#6a1222" stroke-opacity=".35"/>
       <circle id="p1" class="pin" r="5.5" cx="120" cy="16"/><circle id="p2" class="pin" r="5.5" cx="120" cy="16"/>
     </svg>
-    <div class="mid"><div id="read">8 giờ</div><p id="sub">08:00 → 17:00 · nghỉ 60 phút</p></div>
+    <div class="mid"><div id="read">8 giờ</div><p id="sub">08:00 → 17:00 · nghỉ 1 giờ</p></div>
   </div>
 </section>
 
@@ -147,7 +147,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:0 14px;border-width:1px;font-weight:600}
 .chips button.on{background:var(--wine);border-color:var(--wine);color:#fbf1de}
-#bks input{width:5.2em;min-height:44px;border-radius:999px;text-align:center;padding:0 8px}
+.oth{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}
+#bks input{width:4.6em;min-height:44px;border-radius:999px;text-align:center;padding:0 8px}
 #qk button{background:light-dark(rgba(124,21,39,.08),rgba(217,86,107,.14));border-color:var(--acc);color:var(--ink);font-family:"Playfair Display",Georgia,serif}
 #qk button small{font-family:"EB Garamond",Georgia,serif;font-weight:500;color:var(--mute);margin-left:6px}
 </style>
@@ -155,7 +156,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   <label class="wide">Ngày làm<input type="date" id="date"></label>
   <label>Vào ca<input type="time" id="start" value="08:00"></label>
   <label>Ra ca<input type="time" id="end" value="17:00"></label>
-  <div class="wide grp"><span class="gl">Nghỉ giữa ca (phút)</span><div class="chips" id="bks"><button type="button" data-b="0">Không</button><button type="button" data-b="15">15</button><button type="button" data-b="30">30</button><button type="button" data-b="45">45</button><button type="button" data-b="60">60</button><button type="button" data-b="90">90</button><button type="button" data-b="120">120</button><button type="button" data-b="180">180</button><input type="number" id="brk" value="60" min="0" step="5" inputmode="numeric" aria-label="Số phút nghỉ khác"></div></div>
+  <div class="wide grp"><span class="gl">Nghỉ giữa ca</span><div class="chips" id="bks"><button type="button" data-b="0">Không</button><button type="button" data-b="30">½ giờ</button><button type="button" data-b="60">1 giờ</button><button type="button" data-b="90">1,5 giờ</button><button type="button" data-b="120">2 giờ</button><button type="button" data-b="150">2,5 giờ</button><button type="button" data-b="180">3 giờ</button><span class="oth"><input type="number" id="brkh" value="1" min="0" max="12" step="0.25" inputmode="decimal" aria-label="Số giờ nghỉ khác"> giờ</span><input type="hidden" id="brk" value="60"></div></div>
   <label class="wide">Ghi chú<input type="text" id="note" maxlength="120" placeholder="Tăng ca, ca đêm…"></label>
   <div class="acts wide"><button id="save" type="submit" disabled>Đang kết nối…</button><button id="cancel" type="button" hidden>Huỷ sửa</button></div>
   <p id="mode" class="mute wide"></p>
@@ -254,6 +255,7 @@ const dm=s=>DOW[parse(s).getDay()]+' '+dd(s);
 const mon=s=>add(s,-((parse(s).getDay()+6)%7));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mins=x=>dur(x.start,x.end,x.brk);
+const bt=m=>num(m)+' giờ';
 const sum=a=>a.reduce((t,x)=>t+mins(x),0);
 const days=a=>new Set(a.map(x=>x.date)).size;
 const ok=x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&toMin(x.start)!=null&&toMin(x.end)!=null;
@@ -278,6 +280,7 @@ function toast(t,undo){
   if(undo)$('undo').onclick=()=>{el.classList.remove('on');undo()};
 }
 
+function setB(m){m=Math.max(0,Math.round(+m||0));F.brk.value=m;$('brkh').value=Math.round(m/60*100)/100}
 function drawForm(){
   const bv=String(Math.max(0,+F.brk.value)||0);
   document.querySelectorAll('#bks [data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===bv));
@@ -285,7 +288,7 @@ function drawForm(){
   const a=toMin(F.start.value),z=toMin(F.end.value);
   const night=a!=null&&z!=null&&z<=a;
   $('read').textContent=hm(m);
-  $('sub').textContent=(F.start.value||'--:--')+' → '+(F.end.value||'--:--')+' · nghỉ '+(Math.max(0,+F.brk.value)||0)+' phút'+(night?' · qua đêm':'');
+  $('sub').textContent=(F.start.value||'--:--')+' → '+(F.end.value||'--:--')+' · nghỉ '+bt(Math.max(0,+F.brk.value)||0)+(night?' · qua đêm':'');
   const arc=$('arc'),vis=a!=null&&z!=null;
   ['arc','p1','p2'].forEach(k=>$(k).style.display=vis?'':'none');
   if(!vis)return;
@@ -306,10 +309,10 @@ function favs(){
   return Object.values(c).sort((a,b)=>b.n-a.n||b.at-a.at).slice(0,3);
 }
 function render(){
-  if(!pre&&shifts.length&&!editId){const l=shifts.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a);F.start.value=l.start;F.end.value=l.end;F.brk.value=+l.brk||0;pre=true;drawForm()}
+  if(!pre&&shifts.length&&!editId){const l=shifts.reduce((a,b)=>(+b.at||0)>(+a.at||0)?b:a);F.start.value=l.start;F.end.value=l.end;setB(+l.brk||0);pre=true;drawForm()}
   const fv=favs();
   $('quick').hidden=!fv.length;
-  $('qk').innerHTML=fv.map((f,i)=>'<button type="button" data-q="'+i+'">'+esc(f.start)+'–'+esc(f.end)+'<small>'+(f.brk?'nghỉ '+esc(f.brk)+'′':'không nghỉ')+'</small></button>').join('');
+  $('qk').innerHTML=fv.map((f,i)=>'<button type="button" data-q="'+i+'">'+esc(f.start)+'–'+esc(f.end)+'<small>'+(f.brk?'nghỉ '+esc(bt(f.brk)):'không nghỉ')+'</small></button>').join('');
   const d=parse(sel),w0=mon(sel),w6=add(w0,6),today=ymd(new Date());
   const inDay=shifts.filter(x=>x.date===sel);
   const inWk=shifts.filter(x=>x.date>=w0&&x.date<=w6);
@@ -331,7 +334,7 @@ function render(){
 
   $('moT').textContent='Tháng '+mLabel;
   $('moS').textContent=inMo.length?'Tổng '+hm(sum(inMo))+' · '+days(inMo)+' ngày làm · '+inMo.length+' ca':'';
-  $('list').innerHTML=inMo.length?inMo.map(x=>'<div class="it'+(x.id===editId?' ed':'')+'"><span>'+esc(dm(x.date))+'</span><span>'+esc(x.start)+' – '+esc(x.end)+(+x.brk?' <span class="mute">· nghỉ '+esc(+x.brk)+' phút</span>':'')+(x.note?'<br><span class="mute">'+esc(x.note)+'</span>':'')+'</span><span class="h">'+num(mins(x))+'h</span><div class="ops"><button type="button" data-e="'+esc(x.id)+'">Sửa</button><button type="button" class="del" data-x="'+esc(x.id)+'">Xoá</button></div></div>').join(''):'<p class="empty">Chưa có ca nào trong tháng này. Nhập giờ vào, giờ ra ở trên rồi bấm “Lưu ca làm”.</p>';
+  $('list').innerHTML=inMo.length?inMo.map(x=>'<div class="it'+(x.id===editId?' ed':'')+'"><span>'+esc(dm(x.date))+'</span><span>'+esc(x.start)+' – '+esc(x.end)+(+x.brk?' <span class="mute">· nghỉ '+esc(bt(+x.brk))+'</span>':'')+(x.note?'<br><span class="mute">'+esc(x.note)+'</span>':'')+'</span><span class="h">'+num(mins(x))+'h</span><div class="ops"><button type="button" data-e="'+esc(x.id)+'">Sửa</button><button type="button" class="del" data-x="'+esc(x.id)+'">Xoá</button></div></div>').join(''):'<p class="empty">Chưa có ca nào trong tháng này. Nhập giờ vào, giờ ra ở trên rồi bấm “Lưu ca làm”.</p>';
 }
 
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({s:shifts,rate}))}catch(e){}}
@@ -353,14 +356,15 @@ function useLocal(note){
 const setSel=s=>{sel=s;F.date.value=s;render()};
 const shiftMonth=n=>{const d=parse(sel),t=new Date(d.getFullYear(),d.getMonth()+n,1);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return ymd(t)};
 function startEdit(x){
-  editId=x.id;sel=x.date;F.date.value=x.date;F.start.value=x.start;F.end.value=x.end;F.brk.value=+x.brk||0;F.note.value=x.note||'';
+  editId=x.id;sel=x.date;F.date.value=x.date;F.start.value=x.start;F.end.value=x.end;setB(+x.brk||0);F.note.value=x.note||'';
   $('cancel').hidden=false;if(mode)ready();drawForm();render();
   $('top').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function stopEdit(){editId=null;$('cancel').hidden=true;if(mode)ready();render()}
 
 F.date.onchange=()=>{if(F.date.value)setSel(F.date.value)};
-['start','end','brk'].forEach(k=>F[k].oninput=drawForm);
+['start','end'].forEach(k=>F[k].oninput=drawForm);
+$('brkh').oninput=()=>{const h=parseFloat(String($('brkh').value).replace(',','.'));F.brk.value=Math.max(0,Math.round((h||0)*60));drawForm()};
 $('today').onclick=()=>setSel(ymd(new Date()));
 $('wp').onclick=()=>setSel(add(sel,-7));
 $('wn').onclick=()=>setSel(add(sel,7));
@@ -383,13 +387,13 @@ $('f').onsubmit=async e=>{
   ready();
 };
 
-$('bks').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;F.brk.value=b.dataset.b;drawForm()};
+$('bks').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;setB(+b.dataset.b);drawForm()};
 $('qk').onclick=async e=>{
   const b=e.target.closest('[data-q]');if(!b||!mode)return;
   const f=favs()[+b.dataset.q];if(!f)return;
   const o={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:sel,start:f.start,end:f.end,brk:f.brk,note:'',at:Date.now()};
   b.disabled=true;
-  try{await store(o);F.start.value=f.start;F.end.value=f.end;F.brk.value=f.brk;drawForm();render();toast('Đã lưu ca '+hm(mins(o))+' · '+dm(o.date),()=>remove(o.id).catch(()=>toast('Không hoàn tác được.')))}
+  try{await store(o);F.start.value=f.start;F.end.value=f.end;setB(f.brk);drawForm();render();toast('Đã lưu ca '+hm(mins(o))+' · '+dm(o.date),()=>remove(o.id).catch(()=>toast('Không hoàn tác được.')))}
   catch(err){toast('Chưa lưu được, thử lại nhé.')}
   b.disabled=false;
 };
@@ -415,7 +419,7 @@ $('rate').onchange=async()=>{
 $('copy').onclick=async()=>{
   const list=monthList(),d=parse(sel),t=sum(list);
   const lines=['Bảng giờ làm tháng '+(d.getMonth()+1)+'/'+d.getFullYear()];
-  list.forEach(x=>lines.push(dm(x.date)+': '+x.start+'–'+x.end+(+x.brk?' (nghỉ '+x.brk+' phút)':'')+' = '+num(mins(x))+' giờ'+(x.note?' – '+x.note:'')));
+  list.forEach(x=>lines.push(dm(x.date)+': '+x.start+'–'+x.end+(+x.brk?' (nghỉ '+bt(+x.brk)+')':'')+' = '+num(mins(x))+' giờ'+(x.note?' – '+x.note:'')));
   lines.push('Tổng: '+num(t)+' giờ, '+days(list)+' ngày làm'+(rate>0?' ≈ '+money(t/60*rate):''));
   const txt=lines.join('\n');
   try{await navigator.clipboard.writeText(txt);toast('Đã sao chép bảng giờ tháng.')}
